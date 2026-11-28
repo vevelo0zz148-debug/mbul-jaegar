@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2nd Monthsary — Mbul</title>
+  <title>Pointillism 3D Heart — 2nd Monthsary</title>
   <style>
     * {
       box-sizing: border-box;
@@ -14,8 +14,8 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: #04050a;
-      color: #fff5fa;
+      background: #040509;
+      color: #fff6fa;
       font-family: "Courier New", Courier, monospace;
       overflow: hidden;
       user-select: none;
@@ -32,48 +32,41 @@
       z-index: 1;
     }
 
-    .message-layer {
+    .bottom-note {
       position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
+      left: 50%;
+      bottom: clamp(24px, 5.5vh, 52px);
+      transform: translateX(-50%) translateY(10px);
+      width: min(90vw, 640px);
       text-align: center;
-      pointer-events: none;
-      z-index: 2;
-    }
-
-    .love-caption {
-      max-width: min(74vw, 340px);
-      font-size: clamp(13px, 2.2vw, 19px);
+      font-size: clamp(12.5px, 2vw, 17.5px);
       font-weight: 700;
       line-height: 1.5;
-      letter-spacing: 0.04em;
-      color: #fff6fb;
+      letter-spacing: 0.03em;
+      color: #fff5fa;
       text-shadow:
-        0 0 12px rgba(255, 95, 165, 0.9),
-        0 0 26px rgba(255, 55, 130, 0.55),
-        0 2px 10px rgba(0, 0, 0, 0.85);
+        0 0 14px rgba(255, 95, 165, 0.75),
+        0 0 28px rgba(255, 50, 125, 0.35),
+        0 2px 10px rgba(0, 0, 0, 0.9);
       opacity: 0;
-      transform: translateY(10px) scale(0.96);
-      transition: opacity 0.9s ease, transform 0.9s ease;
+      pointer-events: none;
+      z-index: 2;
+      transition: opacity 0.95s ease, transform 0.95s ease;
     }
 
-    .love-caption.show {
+    .bottom-note.show {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translateX(-50%) translateY(0);
     }
 
     .hint {
       position: fixed;
-      bottom: 14px;
+      bottom: 8px;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 11px;
+      font-size: 10px;
       letter-spacing: 0.12em;
-      color: rgba(215, 225, 250, 0.45);
+      color: rgba(215, 225, 250, 0.38);
       pointer-events: none;
       z-index: 2;
       white-space: nowrap;
@@ -83,29 +76,29 @@
 <body>
   <canvas id="stage"></canvas>
 
-  <div class="message-layer">
-    <div class="love-caption" id="loveCaption">
-      haapy 2nd monthsary mbul this love as pretty as you are sayanggg
-    </div>
+  <div class="bottom-note" id="bottomNote">
+    happy 2nd monthsary mbul , this love is a pretty as you are sayang
   </div>
 
-  <div class="hint">klik atau sentuh layar untuk tetesan air &amp; riak baru</div>
+  <div class="hint">klik atau sentuh layar untuk ulangi tetesan pointilis</div>
 
   <script>
     const canvas = document.getElementById("stage");
     const ctx = canvas.getContext("2d");
-    const captionEl = document.getElementById("loveCaption");
+    const noteEl = document.getElementById("bottomNote");
 
     let w = 0;
     let h = 0;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const drops = [];
-    const heartDots = [];
-    const ripples = [];
+    const dropStipples = [];
+    const heartStipples = [];
+    const impactSplashes = [];
 
     let animStart = performance.now();
-    let captionShown = false;
+    let singleDrop = null;
+    let dropLanded = false;
+    let noteShown = false;
 
     function resize() {
       w = window.innerWidth;
@@ -114,11 +107,11 @@
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildHeartDots();
+      buildPointillism3DHeart();
     }
 
     // Rumus kurva hati klasik
-    function heartCurve(t) {
+    function heartPoint(t) {
       const hx = 16 * Math.pow(Math.sin(t), 3);
       const hy = -(
         13 * Math.cos(t) -
@@ -129,232 +122,280 @@
       return { hx, hy };
     }
 
-    // Membangun titik-titik pembentuk hati (bagian tepi lebih padat & bercahaya, dalam lebih lembut)
-    function buildHeartDots() {
-      const scale = Math.max(8.5, Math.min(w, h) * 0.0255);
-      const totalDots = 340;
-      const prevDots = heartDots.slice();
-      heartDots.length = 0;
+    // Membangun titik-titik teknik pointilis dengan shading 3D (cahaya dari kiri atas)
+    function buildPointillism3DHeart() {
+      const scale = Math.max(7.2, Math.min(w, h) * 0.0215);
+      const prev = heartStipples.slice();
+      heartStipples.length = 0;
 
-      for (let i = 0; i < totalDots; i++) {
-        const isOutline = i < 210;
-        const u = isOutline
-          ? (i / 210) * Math.PI * 2
-          : Math.random() * Math.PI * 2;
+      // Arah cahaya utama dari kiri-atas (-0.55, -0.65)
+      const lightX = -0.55;
+      const lightY = -0.65;
 
-        const fillFactor = isOutline
-          ? 0.96 + (Math.random() - 0.5) * 0.08
-          : Math.sqrt(Math.random()) * 0.86;
+      // 1. Lapisan tepi & lengkungan 3D (titik lebih rapat & tegas)
+      const rimCount = 320;
+      for (let i = 0; i < rimCount; i++) {
+        const u = (i / rimCount) * Math.PI * 2;
+        const { hx, hy } = heartPoint(u);
+        const jitterR = 0.94 + Math.random() * 0.08;
+        const tx = hx * scale * jitterR;
+        const ty = hy * scale * jitterR;
 
-        const { hx, hy } = heartCurve(u);
-        const tx = hx * scale * fillFactor;
-        const ty = hy * scale * fillFactor;
+        // Normal perkiraan ke arah luar hati untuk menghitung pencahayaan 3D
+        const nx = hx / 16;
+        const ny = hy / 15;
+        const len = Math.hypot(nx, ny) || 1;
+        const dotLight = (nx / len) * lightX + (ny / len) * lightY;
+        const shade = Math.max(0.28, Math.min(1, 0.62 + dotLight * 0.42));
 
-        const old = prevDots[i];
-        heartDots.push({
+        const old = prev[heartStipples.length];
+        heartStipples.push({
           tx,
           ty,
           x: old ? old.x : w * 0.5 + tx,
-          y: old ? old.y : h * 0.48 + ty,
-          r: isOutline ? 2.1 + Math.random() * 1.4 : 1.3 + Math.random() * 1.3,
-          isOutline,
+          y: old ? old.y : h * 0.43 + ty,
+          radius: 1.35 + shade * 1.15,
+          shade,
+          isRim: true,
           phase: Math.random() * Math.PI * 2,
-          delay: i / totalDots
+          order: i / rimCount
+        });
+      }
+
+      // 2. Isian 3D di dalam bentuk hati (kepadatan & ukuran titik mengikuti shading)
+      const fillCandidates = 950;
+      for (let i = 0; i < fillCandidates; i++) {
+        const u = Math.random() * Math.PI * 2;
+        // Distribusi radial yang memberi kesan kubah/cembung 3D
+        const radial = Math.pow(Math.random(), 0.58) * 0.92;
+        const { hx, hy } = heartPoint(u);
+        const tx = hx * scale * radial;
+        const ty = hy * scale * radial;
+
+        // Estimasi tinggi/cembung 3D di titik tersebut
+        const normR = Math.min(1, radial / 0.92);
+        const domeZ = Math.sqrt(Math.max(0, 1 - normR * normR * 0.78));
+
+        // Shading: terang di sisi kiri-atas cembung, lebih redup di kanan-bawah
+        const relX = tx / (16 * scale);
+        const relY = ty / (15 * scale);
+        const lightVal = domeZ * 0.78 + (-relX * 0.35 - relY * 0.25) + 0.35;
+        const shade = Math.max(0.22, Math.min(1, lightVal));
+
+        // Pada teknik pointilis, area bayangan diberi sedikit jarak/seleksi agar tekstur titik terlihat jelas
+        if (shade < 0.34 && Math.random() < 0.42) continue;
+
+        const old = prev[heartStipples.length];
+        heartStipples.push({
+          tx,
+          ty,
+          x: old ? old.x : w * 0.5 + tx,
+          y: old ? old.y : h * 0.43 + ty,
+          radius: 0.95 + shade * 1.25,
+          shade,
+          isRim: false,
+          phase: Math.random() * Math.PI * 2,
+          order: 0.25 + (i / fillCandidates) * 0.75
         });
       }
     }
 
-    function spawnRainDrop(customX = null, targetDot = null) {
-      const x = customX !== null ? customX : Math.random() * w;
-      drops.push({
-        x,
-        y: -16 - Math.random() * 60,
-        vy: 5.2 + Math.random() * 4.5,
-        len: 14 + Math.random() * 14,
-        targetDot,
-        isWaterTint: Math.random() > 0.35
-      });
-    }
+    // Membangun satu tetes air dengan tekstur pointilis (titik-titik tersusun membentuk tetesan)
+    function createPointillismDrop(targetX, landingY) {
+      const stipples = [];
+      // Bentuk tetesan air: puncak runcing di atas, membulat di bawah
+      const rows = 15;
+      for (let r = 0; r < rows; r++) {
+        const t = r / (rows - 1); // 0 = atas runcing, 1 = dasar bulat
+        const yOff = (t - 0.5) * 28;
+        const halfWidth = t < 0.55
+          ? (t / 0.55) * 7.5
+          : Math.sin(((t - 0.55) / 0.45) * (Math.PI * 0.5)) * 8.2;
 
-    function addRipple(x, y, maxR = 95, pink = true) {
-      ripples.push({
-        x,
-        y,
-        r: 3,
-        maxR,
-        speed: 1.5,
-        alpha: 0.65,
-        pink
-      });
-    }
-
-    function resetAnimation() {
-      animStart = performance.now();
-      captionShown = false;
-      captionEl.classList.remove("show");
-      drops.length = 0;
-
-      // Siapkan tetesan air yang jatuh menuju titik-titik hati
-      for (let i = 0; i < heartDots.length; i++) {
-        const dot = heartDots[i];
-        setTimeout(() => {
-          spawnRainDrop(w * 0.5 + dot.tx * 0.85 + (Math.random() - 0.5) * 35, dot);
-        }, (i / heartDots.length) * 1500);
+        const cols = Math.max(1, Math.round(halfWidth * 1.1));
+        for (let c = -cols; c <= cols; c++) {
+          const xOff = cols === 0 ? 0 : (c / cols) * halfWidth + (Math.random() - 0.5) * 1.1;
+          const edgeDist = Math.abs(c) / Math.max(1, cols);
+          const bright = 1 - edgeDist * 0.45;
+          stipples.push({
+            dx: xOff,
+            dy: yOff + (Math.random() - 0.5) * 1.1,
+            r: 0.95 + bright * 0.95,
+            bright
+          });
+        }
       }
 
-      // Tambahkan beberapa tetesan air hujan latar
-      for (let k = 0; k < 26; k++) {
-        setTimeout(() => spawnRainDrop(), k * 95);
+      return {
+        x: targetX,
+        y: -26,
+        vy: 3.4,
+        landingY,
+        stipples
+      };
+    }
+
+    function startSequence() {
+      animStart = performance.now();
+      noteShown = false;
+      noteEl.classList.remove("show");
+      dropLanded = false;
+      impactSplashes.length = 0;
+
+      const heartCenterY = h * 0.43;
+      singleDrop = createPointillismDrop(w * 0.5, heartCenterY + 6);
+
+      // Posisikan awal titik-titik hati di sekitar pusat mendaratnya tetesan air
+      for (const dot of heartStipples) {
+        dot.x = w * 0.5 + (Math.random() - 0.5) * 18;
+        dot.y = heartCenterY + 6 + (Math.random() - 0.5) * 18;
       }
     }
 
     function render(now) {
       const elapsed = (now - animStart) * 0.001;
 
-      ctx.fillStyle = "rgba(4, 5, 10, 0.28)";
+      ctx.fillStyle = "rgba(4, 5, 9, 0.34)";
       ctx.fillRect(0, 0, w, h);
 
       const cx = w * 0.5;
-      const cy = h * 0.48;
-      const beat = elapsed > 1.8 ? 1 + Math.sin(elapsed * 3.1) * 0.025 : 1;
+      const cy = h * 0.43;
+      const beat = dropLanded && elapsed > 2.2 ? 1 + Math.sin(elapsed * 2.8) * 0.018 : 1;
 
-      // Pendar cahaya hangat di balik hati saat titik mulai terbentuk
-      const heartVisibility = Math.min(1, Math.max(0, (elapsed - 0.55) / 1.4));
-      if (heartVisibility > 0.01) {
-        const glowR = Math.max(140, Math.min(w, h) * 0.36);
-        const rad = ctx.createRadialGradient(cx, cy, 10, cx, cy, glowR);
-        rad.addColorStop(0, `rgba(255, 75, 145, ${0.24 * heartVisibility})`);
-        rad.addColorStop(0.55, `rgba(140, 175, 255, ${0.09 * heartVisibility})`);
-        rad.addColorStop(1, "rgba(4, 5, 10, 0)");
+      // 1. Satu tetes air jatuh dengan tekstur pointilis
+      if (singleDrop && !dropLanded) {
+        singleDrop.y += singleDrop.vy;
+        singleDrop.vy += 0.13;
+
+        for (const st of singleDrop.stipples) {
+          const px = singleDrop.x + st.dx;
+          const py = singleDrop.y + st.dy;
+
+          ctx.save();
+          ctx.fillStyle = `rgba(175, 224, 255, ${(0.55 + st.bright * 0.45).toFixed(3)})`;
+          ctx.shadowColor = "rgba(140, 210, 255, 0.65)";
+          ctx.shadowBlur = 5;
+          ctx.beginPath();
+          ctx.arc(px, py, st.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (singleDrop.y >= singleDrop.landingY) {
+          dropLanded = true;
+          // Pecahan titik pointilis saat tetes air mendarat
+          for (let i = 0; i < 42; i++) {
+            const ang = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.25;
+            const spd = 1.1 + Math.random() * 3.4;
+            impactSplashes.push({
+              x: singleDrop.x,
+              y: singleDrop.landingY,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 0.9,
+              r: 1.1 + Math.random() * 1.4,
+              life: 1
+            });
+          }
+        }
+      }
+
+      // 2. Percikan titik-titik halus saat tetes air mendarat
+      for (let i = impactSplashes.length - 1; i >= 0; i--) {
+        const sp = impactSplashes[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.07;
+        sp.life -= 0.025;
+
+        if (sp.life <= 0) {
+          impactSplashes.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 165, 208, ${sp.life.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 3. Pendar cahaya 3D lembut di balik hati
+      const heartAge = dropLanded ? Math.max(0, (now - animStart) * 0.001 - 0.85) : 0;
+      const heartAlpha = Math.min(1, heartAge / 1.1);
+
+      if (heartAlpha > 0.01) {
+        const glowR = Math.max(130, Math.min(w, h) * 0.32);
+        const rad = ctx.createRadialGradient(
+          cx - glowR * 0.14,
+          cy - glowR * 0.16,
+          8,
+          cx,
+          cy,
+          glowR
+        );
+        rad.addColorStop(0, `rgba(255, 115, 175, ${0.22 * heartAlpha})`);
+        rad.addColorStop(0.55, `rgba(215, 45, 105, ${0.1 * heartAlpha})`);
+        rad.addColorStop(1, "rgba(4, 5, 9, 0)");
         ctx.fillStyle = rad;
         ctx.beginPath();
         ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Munculkan tulisan di tengah/bawah hati setelah titik-titik hati mulai menyatu
-      if (!captionShown && elapsed >= 1.55) {
-        captionShown = true;
-        captionEl.classList.add("show");
-      }
+      // 4. Titik-titik pointilis yang memenuhi bentuk hati 3D
+      if (dropLanded) {
+        for (let i = 0; i < heartStipples.length; i++) {
+          const dot = heartStipples[i];
+          const delay = dot.order * 0.55;
+          const localT = Math.max(0, heartAge - delay);
+          if (localT <= 0) continue;
 
-      // Gambar riak tetesan air
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const rp = ripples[i];
-        rp.r += rp.speed;
-        const p = rp.r / rp.maxR;
-        if (p >= 1) {
-          ripples.splice(i, 1);
-          continue;
-        }
-        const a = rp.alpha * (1 - p);
-        ctx.save();
-        ctx.strokeStyle = rp.pink
-          ? `rgba(255, 145, 195, ${a.toFixed(3)})`
-          : `rgba(155, 215, 255, ${a.toFixed(3)})`;
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.35, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
+          const ease = Math.min(1, localT / 0.85);
+          const smoothEase = 1 - Math.pow(1 - ease, 3);
 
-      // Gambar tetesan air yang sedang jatuh
-      for (let i = drops.length - 1; i >= 0; i--) {
-        const d = drops[i];
-        d.y += d.vy;
-        d.vy += 0.14;
+          const targetX = cx + dot.tx * beat;
+          const targetY = cy + dot.ty * beat;
 
-        const destY = d.targetDot ? cy + d.targetDot.ty * beat : h * 0.85;
-        const destX = d.targetDot ? cx + d.targetDot.tx * beat : d.x;
-        if (d.targetDot) {
-          d.x += (destX - d.x) * 0.08;
-        }
+          dot.x += (targetX - dot.x) * (0.12 + smoothEase * 0.12);
+          dot.y += (targetY - dot.y) * (0.12 + smoothEase * 0.12);
 
-        const grad = ctx.createLinearGradient(d.x, d.y - d.len, d.x, d.y + 4);
-        if (d.isWaterTint) {
-          grad.addColorStop(0, "rgba(130, 205, 255, 0)");
-          grad.addColorStop(0.7, "rgba(155, 220, 255, 0.55)");
-          grad.addColorStop(1, "rgba(255, 195, 225, 0.95)");
-        } else {
-          grad.addColorStop(0, "rgba(255, 120, 180, 0)");
-          grad.addColorStop(0.7, "rgba(255, 130, 185, 0.6)");
-          grad.addColorStop(1, "rgba(255, 230, 242, 0.95)");
-        }
+          const pulse = 0.86 + 0.14 * Math.sin(elapsed * 2.7 + dot.phase);
+          const alpha = Math.min(1, localT / 0.45) * dot.shade * pulse;
 
-        ctx.save();
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.8;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(d.x, d.y - d.len);
-        ctx.lineTo(d.x, d.y);
-        ctx.stroke();
-
-        // Kepala tetesan air bercahaya
-        ctx.fillStyle = d.isWaterTint ? "#d9f2ff" : "#ffd6ea";
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, 2.1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        if (d.y >= destY) {
-          if (d.targetDot) {
-            d.targetDot.x = d.x;
-            d.targetDot.y = destY;
-            if (Math.random() < 0.12) {
-              addRipple(d.x, destY, 42, true);
-            }
-          } else {
-            addRipple(d.x, d.y, 65, false);
-          }
-          drops.splice(i, 1);
-        }
-      }
-
-      // Gambar titik-titik pembentuk hati
-      for (let i = 0; i < heartDots.length; i++) {
-        const dot = heartDots[i];
-        const targetX = cx + dot.tx * beat;
-        const targetY = cy + dot.ty * beat;
-
-        const activeTime = Math.max(0, elapsed - dot.delay * 1.3);
-        if (activeTime > 0.25) {
-          dot.x += (targetX - dot.x) * 0.14;
-          dot.y += (targetY - dot.y) * 0.14;
-
-          const twinkle = 0.68 + 0.32 * Math.sin(elapsed * 3.4 + dot.phase);
-          const alpha = Math.min(1, (activeTime - 0.25) / 0.5) * twinkle;
+          // Gradasi warna 3D: bagian terang lebih ke pink-putih hangat, bayangan lebih ke merah-marun lembut
+          const rCol = 255;
+          const gCol = Math.round(45 + dot.shade * 95);
+          const bCol = Math.round(85 + dot.shade * 105);
 
           ctx.save();
-          ctx.fillStyle = dot.isOutline
-            ? `rgba(255, ${Math.round(95 + 45 * twinkle)}, ${Math.round(155 + 50 * twinkle)}, ${alpha.toFixed(3)})`
-            : `rgba(255, ${Math.round(145 + 40 * twinkle)}, ${Math.round(190 + 40 * twinkle)}, ${(alpha * 0.72).toFixed(3)})`;
-          ctx.shadowColor = "rgba(255, 80, 150, 0.75)";
-          ctx.shadowBlur = dot.isOutline ? 8 : 4;
+          ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha.toFixed(3)})`;
+          if (dot.shade > 0.72) {
+            ctx.shadowColor = "rgba(255, 110, 170, 0.55)";
+            ctx.shadowBlur = 5;
+          }
           ctx.beginPath();
-          ctx.arc(dot.x, dot.y, dot.r * (0.9 + 0.2 * twinkle), 0, Math.PI * 2);
+          ctx.arc(dot.x, dot.y, dot.radius * (0.92 + 0.08 * pulse), 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
+        }
+
+        if (!noteShown && heartAge >= 0.75) {
+          noteShown = true;
+          noteEl.classList.add("show");
         }
       }
 
       requestAnimationFrame(render);
     }
 
-    window.addEventListener("pointerdown", (e) => {
-      addRipple(e.clientX, e.clientY, 105, true);
-      for (let i = 0; i < 6; i++) {
-        spawnRainDrop(e.clientX + (Math.random() - 0.5) * 90);
-      }
-      if (performance.now() - animStart > 7500) {
-        resetAnimation();
-      }
+    window.addEventListener("pointerdown", () => {
+      startSequence();
     });
 
     window.addEventListener("resize", resize);
     resize();
-    resetAnimation();
+    startSequence();
     requestAnimationFrame(render);
   </script>
 </body>
