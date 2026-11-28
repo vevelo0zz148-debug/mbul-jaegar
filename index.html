@@ -109,7 +109,6 @@
       build3DHeartVolume();
     }
 
-    // Kurva hati 2D dasar (hx sekitar [-16, 16], hy sekitar [-17, 13], y ke bawah di layar)
     function baseHeart2D(t) {
       const hx = 16 * Math.pow(Math.sin(t), 3);
       const hy = -(
@@ -121,39 +120,32 @@
       return { hx, hy };
     }
 
-    // Membangun volume hati 3D dari titik-titik pointilis (memiliki kedalaman z depan-belakang)
     function build3DHeartVolume() {
       const prev = heart3DPoints.slice();
       heart3DPoints.length = 0;
 
-      const total = 1550;
+      const total = 1650;
       for (let i = 0; i < total; i++) {
-        // Sudut parameter hati
         const t = Math.random() * Math.PI * 2;
         const { hx, hy } = baseHeart2D(t);
 
-        // Faktor lapisan: sebagian besar di permukaan luar 3D agar bentuk hati 3D tegas, sisanya di dalam
-        const isSurface = i < total * 0.76;
+        const isSurface = i < total * 0.78;
         const shell = isSurface
-          ? 0.92 + Math.random() * 0.09
+          ? 0.93 + Math.random() * 0.08
           : Math.pow(Math.random(), 0.45) * 0.9;
 
-        // Lebar/ketebalan 3D pada sumbu z mengikuti proporsi hati
-        const maxThickness = 7.5 * shell;
+        const maxThickness = 7.2 * shell;
         const zRaw = (Math.random() * 2 - 1) * maxThickness;
-
-        // Sedikit membulatkan x & y mengikuti kedalaman z agar terasa seperti volume 3D
         const zNorm = maxThickness > 0 ? zRaw / maxThickness : 0;
-        const volumeBulge = Math.sqrt(Math.max(0.15, 1 - zNorm * zNorm * 0.65));
+        const volumeBulge = Math.sqrt(Math.max(0.18, 1 - zNorm * zNorm * 0.62));
 
         const x3 = hx * shell * volumeBulge;
         const y3 = hy * shell * volumeBulge;
         const z3 = zRaw;
 
-        // Shading berdasarkan arah cahaya dari depan-kiri-atas
         const lightFactor = Math.max(
-          0.22,
-          Math.min(1, 0.55 + (zNorm * 0.45) - (x3 / 16) * 0.18 - (y3 / 16) * 0.15)
+          0.24,
+          Math.min(1, 0.56 + zNorm * 0.44 - (x3 / 16) * 0.16 - (y3 / 16) * 0.14)
         );
 
         const old = prev[i];
@@ -162,8 +154,8 @@
           y3,
           z3,
           x: old ? old.x : w * 0.5,
-          y: old ? old.y : h * 0.4,
-          size: (isSurface ? 1.15 : 0.85) + lightFactor * 1.15,
+          y: old ? old.y : h * 0.39,
+          size: (isSurface ? 1.15 : 0.85) + lightFactor * 1.1,
           light: lightFactor,
           isSurface,
           phase: Math.random() * Math.PI * 2,
@@ -212,7 +204,7 @@
       dropLanded = false;
       splashes.length = 0;
 
-      const centerY = h * 0.4;
+      const centerY = h * 0.39;
       singleDrop = createPointillismDrop(w * 0.5, centerY + 6);
 
       for (const p of heart3DPoints) {
@@ -231,13 +223,11 @@
       const cy = h * 0.39;
       const scale3D = Math.max(7.2, Math.min(w, h) * 0.0215);
 
-      // Rotasi perlahan 3D kiri-kanan supaya volume hatinya makin kerasa
-      const rotY = dropLanded ? Math.sin(elapsed * 0.85) * 0.36 : 0;
+      const rotY = dropLanded ? Math.sin(elapsed * 0.85) * 0.34 : 0;
       const cosR = Math.cos(rotY);
       const sinR = Math.sin(rotY);
       const beat = dropLanded && elapsed > 2.2 ? 1 + Math.sin(elapsed * 2.9) * 0.018 : 1;
 
-      // 1. Satu tetes air pointilis jatuh dari atas
       if (singleDrop && !dropLanded) {
         singleDrop.y += singleDrop.vy;
         singleDrop.vy += 0.13;
@@ -273,7 +263,6 @@
         }
       }
 
-      // 2. Percikan titik pointilis saat tetes air mendarat
       for (let i = splashes.length - 1; i >= 0; i--) {
         const sp = splashes[i];
         sp.x += sp.vx;
@@ -287,4 +276,105 @@
         }
 
         ctx.save();
-        ctx.fillStyle = `rgba(255, 165, 210
+        ctx.fillStyle = `rgba(255, 165, 210, ${sp.life.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const heartAge = dropLanded ? Math.max(0, (now - animStart) * 0.001 - 0.8) : 0;
+      const heartVis = Math.min(1, heartAge / 1.0);
+
+      if (heartVis > 0.01) {
+        const underY = cy + scale3D * 16.5;
+        const underW = scale3D * 13.5;
+        const underGrad = ctx.createRadialGradient(cx, underY, 4, cx, underY, underW);
+        underGrad.addColorStop(0, `rgba(255, 115, 175, ${0.32 * heartVis})`);
+        underGrad.addColorStop(0.5, `rgba(110, 165, 255, ${0.14 * heartVis})`);
+        underGrad.addColorStop(1, "rgba(3, 4, 8, 0)");
+        ctx.fillStyle = underGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, underY, underW, underW * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (dropLanded) {
+        const projected = [];
+        const fov = 42;
+
+        for (let i = 0; i < heart3DPoints.length; i++) {
+          const p = heart3DPoints[i];
+          const delay = p.delayOrder * 0.45;
+          const localT = Math.max(0, heartAge - delay);
+          if (localT <= 0) continue;
+
+          const rx = p.x3 * cosR + p.z3 * sinR;
+          const rz = -p.x3 * sinR + p.z3 * cosR;
+          const ry = p.y3;
+
+          const persp = fov / (fov - rz * 0.45);
+          const targetX = cx + rx * scale3D * beat * persp;
+          const targetY = cy + ry * scale3D * beat * persp;
+
+          const ease = Math.min(1, localT / 0.85);
+          const smoothEase = 1 - Math.pow(1 - ease, 3);
+
+          p.x += (targetX - p.x) * (0.13 + smoothEase * 0.12);
+          p.y += (targetY - p.y) * (0.13 + smoothEase * 0.12);
+
+          const depthShade = Math.max(0.28, Math.min(1, 0.58 + (rz / 10) * 0.42));
+          const sparkle = 0.78 + 0.22 * Math.sin(elapsed * 3.8 + p.phase);
+          const alpha = Math.min(1, localT / 0.4) * depthShade * sparkle;
+
+          projected.push({
+            x: p.x,
+            y: p.y,
+            z: rz,
+            r: p.size * persp * (0.9 + 0.15 * sparkle),
+            alpha,
+            depthShade,
+            sparkle
+          });
+        }
+
+        projected.sort((a, b) => a.z - b.z);
+
+        for (let i = 0; i < projected.length; i++) {
+          const item = projected[i];
+          const rCol = 255;
+          const gCol = Math.round(55 + item.depthShade * 105);
+          const bCol = Math.round(110 + item.depthShade * 125);
+
+          ctx.save();
+          ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${item.alpha.toFixed(3)})`;
+          if (item.sparkle > 0.92 && item.depthShade > 0.65) {
+            ctx.shadowColor = "rgba(255, 145, 200, 0.75)";
+            ctx.shadowBlur = 5;
+          }
+          ctx.beginPath();
+          ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (!noteShown && heartAge >= 0.75) {
+          noteShown = true;
+          noteEl.classList.add("show");
+        }
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    window.addEventListener("pointerdown", () => {
+      startSequence();
+    });
+
+    window.addEventListener("resize", resize);
+    resize();
+    startSequence();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
